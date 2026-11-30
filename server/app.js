@@ -12,6 +12,7 @@ import authRoutes from './routes/auth.routes.js';
 import servicesRoutes from './routes/services.routes.js';
 import queueRoutes from './routes/queue.routes.js';
 import miscRoutes from './routes/misc.routes.js';
+import reportsRoutes from './routes/reports.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -27,6 +28,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/services', servicesRoutes);
 app.use('/api/queue', queueRoutes);
 app.use('/api/users', miscRoutes);
+app.use('/api/reports', reportsRoutes);
 
 // Anything under /api that no route matched.
 app.use('/api', (req, res) => {

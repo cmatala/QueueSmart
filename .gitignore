@@ -27,3 +27,5 @@ dist-ssr
 queuesmart*.db
 queuesmart*.db-*
 coverage/
+.env
+coverage/
