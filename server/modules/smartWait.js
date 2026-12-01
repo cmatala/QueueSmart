@@ -1,15 +1,38 @@
-// OWNER: Valeriia  —  STUB, replace with the real implementation.
-//
-// Returns the observed average wait for a service, from completed visits in
-// History, plus how many visits it is based on. waitTime.js uses the average
-// when `confident` is true and falls back to the A4 formula otherwise.
+// OWNER: Valeriia 
+
+import { db } from '../data/store.js';
 
 export const MIN_VISITS = 5;
 
-export function observedWait(serviceId) {        // eslint-disable-line no-unused-vars
-  return { average: 0, visits: 0, confident: false };
+export const RECENT_VISITS = 50;
+
+const recentServed = db.prepare(`
+  SELECT COUNT(*) AS visits, AVG(waited_minutes) AS average
+  FROM (
+    SELECT waited_minutes FROM History
+    WHERE service_id = ? AND outcome = 'served'
+    ORDER BY visit_date DESC, rowid DESC
+    LIMIT ${RECENT_VISITS}
+  )`);
+
+export function observedWait(serviceId){
+  const row = recentServed.get(serviceId);
+  const visits = row?.visits ?? 0;
+
+  if(visits === 0) return { average: 0, visits: 0, confident: false };
+
+  const average = Math.round(row.average);
+  return{
+    average,
+    visits,
+    confident: visits >= MIN_VISITS && average > 0,
+  };
 }
 
-export function waitBasis(serviceId) {           // eslint-disable-line no-unused-vars
-  return 'Estimated from the scheduled service time';
+export function waitBasis(serviceId){
+  const { visits, confident } = observedWait(serviceId);
+
+  return confident
+    ? `Based on ${visits} recent ${visits === 1 ? 'visit' : 'visits'}`
+    : 'Estimated from the scheduled service time';
 }

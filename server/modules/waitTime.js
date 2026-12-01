@@ -1,6 +1,5 @@
-// OWNER: Valeriia
-
 import { findService } from '../data/store.js';
+import { observedWait } from './smartWait.js';
 
 export function estimateWait(peopleAhead, serviceId){
   const service = findService(serviceId);
@@ -9,7 +8,10 @@ export function estimateWait(peopleAhead, serviceId){
   const ahead = Number(peopleAhead);
   if(!Number.isFinite(ahead) || ahead <= 0) return 0;
 
-  return ahead * service.expectedDuration;
+  const observed = observedWait(serviceId);
+  const perPerson = observed.confident ? observed.average : service.expectedDuration;
+
+  return ahead * perPerson;
 }
 
 export function formatWait(minutes){

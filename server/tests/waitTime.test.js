@@ -3,6 +3,7 @@
 import { describe, test, expect, beforeEach } from 'vitest';
 import { db, resetStore } from '../data/store.js';
 import { estimateWait, formatWait } from '../modules/waitTime.js';
+import { observedWait } from '../modules/smartWait.js';
 
 beforeEach(()=>{
   resetStore();
@@ -15,14 +16,25 @@ describe('estimateWait', ()=>{
   });
 
   test('uses each service own duration', ()=>{
-    expect(estimateWait(2, 's2')).toBe(30);
-    expect(estimateWait(2, 's3')).toBe(10);
+    expect(estimateWait(2, 's2')).toBe(30);   
+    expect(estimateWait(2, 's3')).toBe(10);  
+    expect(estimateWait(2, 's4')).toBe(50);  
   });
 
   test('reads expected_duration from the Service table', ()=>{
     db.prepare('UPDATE Service SET expected_duration = 30 WHERE service_id = ?').run('s1');
 
     expect(estimateWait(2, 's1')).toBe(60);
+  });
+
+  test('the seed history is below the threshold, so every service uses its schedule', ()=>{
+    for(const id of ['s1', 's2', 's3', 's4']){
+      expect(observedWait(id).confident).toBe(false);
+    }
+  });
+
+  test('the A4 result is unchanged when there is not enough history', ()=>{
+    expect([0, 1, 2, 3].map((n)=>estimateWait(n, 's1'))).toEqual([0, 20, 40, 60]);
   });
 
   test('the person at the front waits zero', ()=>{
