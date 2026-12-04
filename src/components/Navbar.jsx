@@ -19,6 +19,7 @@ export default function Navbar({ account, onSignOut }) {
     { to: '/admin', label: 'Dashboard' },
     { to: '/admin/services', label: 'Services' },
     { to: '/admin/queues', label: 'Queues' },
+    { to: '/admin/reports', label: 'Reports' },
   ];
 
   const links = account?.role === 'admin' ? adminLinks : userLinks;

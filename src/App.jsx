@@ -20,6 +20,7 @@ import History from './pages/History';
 import AdminDashboard from './pages/AdminDashboard';
 import ServiceManagement from './pages/ServiceManagement';
 import QueueManagement from './pages/QueueManagement';
+import Reports from './pages/Reports';
 
 const STORAGE_KEY = 'queuesmart.account';
 
@@ -103,6 +104,12 @@ export default function App() {
           path="/admin/queues"
           element={account.role === 'admin'
             ? <QueueManagement account={account} />
+            : <Navigate to="/dashboard" replace />}
+        />
+        <Route
+          path="/admin/reports"
+          element={account.role === 'admin'
+            ? <Reports account={account} />
             : <Navigate to="/dashboard" replace />}
         />
 
