@@ -3,20 +3,26 @@
 // Tests for reports.js, reportQueries.js and exportCsv.js
 
 import { describe, test, expect, beforeEach } from 'vitest';
-import { db, resetStore, nextId } from '../data/store.js';
+import { db, resetStore } from '../data/store.js';
 import { userReport, serviceReport, usageReport, runReport } from '../modules/reports.js';
 import { toCsv, csvFileName } from '../modules/exportCsv.js';
 
 const ADMIN = 'u1';
 const REGULAR = 'u2';
 
-/** Adds a completed visit so the aggregates have something to work on. */
+/**
+ * Adds a completed visit so the aggregates have something to work on.
+ *
+ * The id comes from a counter rather than nextId(), which is time-based and
+ * collides when several rows are inserted in the same millisecond.
+ */
+let visitSeq = 0;
 const addVisit = (userId, serviceId, serviceName, date, outcome, minutes) =>
   db.prepare(`
     INSERT INTO History (history_id, user_id, service_id, service_name,
                          visit_date, outcome, waited_minutes)
     VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(nextId('h'), userId, serviceId, serviceName, date, outcome, minutes);
+  `).run(`h-t${++visitSeq}`, userId, serviceId, serviceName, date, outcome, minutes);
 
 beforeEach(() => {
   resetStore();
