@@ -8,7 +8,7 @@
 // Deliberately NOT part of seed.js: tests assert on the seeded row counts, and
 // changing them would break files other people own.
 
-import { db, nextId } from '../data/store.js';
+import { db } from '../data/store.js';
 
 // Observed minutes per service, chosen to differ from the scheduled duration
 // so the smart estimate visibly disagrees with the A4 formula.
@@ -27,17 +27,21 @@ const insert = db.prepare(`
 const users = db.prepare(
   `SELECT user_id FROM UserCredentials WHERE role = 'user'`).all();
 
+// nextId() is time-based, so inserting seventeen rows in a loop produces
+// duplicates. A per-run prefix plus a counter is unique within this run, and
+// the prefix keeps it unique if the script is run more than once.
+const runId = Date.now().toString(36);
+let seq = 0;
+
 const add = db.transaction(() => {
-  let n = 0;
   for (const [serviceId, { name, actual }] of Object.entries(PATTERN)) {
     actual.forEach((minutes, i) => {
       const user = users[i % users.length];
-      insert.run(nextId('h'), user.user_id, serviceId, name,
+      insert.run(`h${runId}-${++seq}`, user.user_id, serviceId, name,
         `-${i + 1} days`, minutes);
-      n += 1;
     });
   }
-  return n;
+  return seq;
 });
 
 const added = add();
