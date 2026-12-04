@@ -32,16 +32,22 @@ describe('observedWait', ()=>{
     expect(observedWait(undefined).visits).toBe(0);
   });
 
-  test('averages waited_minutes over served visits', ()=>{
+  test('takes the typical value of served visits', ()=>{
     addVisits('s4', 'served', [30, 40, 35, 25, 45]);
 
     expect(observedWait('s4')).toEqual({ average: 35, visits: 5, confident: true });
   });
 
-  test('rounds the average to whole minutes', ()=>{
-    addVisits('s4', 'served', [10, 10, 11, 11, 11]);   // 10.6
+  test('rounds to whole minutes', ()=>{
+    addVisits('s4', 'served', [10, 10, 11, 12, 12, 12]);   // middle two: 11 and 12
 
-    expect(observedWait('s4').average).toBe(11);
+    expect(observedWait('s4').average).toBe(12);
+  });
+
+  test('one extreme visit does not swing the estimate', ()=>{
+    addVisits('s4', 'served', [30, 32, 31, 33, 30, 4890]);
+
+    expect(observedWait('s4').average).toBe(32);
   });
 
   test('left and no-show visits are excluded', ()=>{
@@ -95,7 +101,7 @@ describe('waitBasis', ()=>{
 });
 
 describe('estimateWait with history', ()=>{
-  test('uses the observed average once there is enough history', ()=>{
+  test('uses the observed value once there is enough history', ()=>{
     addVisits('s1', 'served', [35, 35, 35, 35, 35]);   // scheduled at 20
 
     expect(estimateWait(2, 's1')).toBe(70);
@@ -114,7 +120,7 @@ describe('estimateWait with history', ()=>{
     expect(estimateWait(2, 's1')).toBe(40);
   });
 
-  test('falls back when the observed average rounds to zero', ()=>{
+  test('falls back when the observed value is zero', ()=>{
     addVisits('s1', 'served', [0, 0, 0, 0, 0]);
 
     expect(estimateWait(2, 's1')).toBe(40);

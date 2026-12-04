@@ -223,21 +223,26 @@ export const insertEntry = transaction(({ id, serviceId, userId }) => {
 const dropEntry = db.prepare(`DELETE FROM QueueEntry WHERE entry_id = ?`);
 const markEntry = db.prepare(`UPDATE QueueEntry SET status = ? WHERE entry_id = ?`);
 
-const closeGaps = db.prepare(`
-  UPDATE QueueEntry SET position = (
-    SELECT COUNT(*) FROM QueueEntry earlier
-    WHERE earlier.queue_id = QueueEntry.queue_id
-      AND earlier.status = 'waiting'
-      AND earlier.position <= QueueEntry.position)
-  WHERE queue_id = ? AND status = 'waiting'`);
+const waitingInOrder = db.prepare(`
+  SELECT entry_id FROM QueueEntry
+  WHERE queue_id = ? AND status = 'waiting'
+  ORDER BY position, joined_at, rowid`);
+
+const renumber = db.prepare(`UPDATE QueueEntry SET position = ? WHERE entry_id = ?`);
 
 /**
  * Renumbers a queue so the waiting entries read 1, 2, 3 with no gaps.
  *
  * Needed after anything leaves the queue, because removing position 2 would
  * otherwise leave 1, 3, 4 behind.
+ *
+ * The order is read once and then written 1, 2, 3 in that order. A single
+ * UPDATE with a counting subquery sees rows it has already renumbered, which
+ * gave two entries the same position after a swap followed by a serve.
  */
-export const resequence = (queueId) => closeGaps.run(queueId);
+export const resequence = transaction((queueId) => {
+  waitingInOrder.all(queueId).forEach((row, i) => renumber.run(i + 1, row.entry_id));
+});
 
 /** Removes an entry and closes the gap it left. */
 export const removeEntry = transaction((entryId) => {
