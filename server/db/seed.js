@@ -3,7 +3,7 @@
 // The demo data. Same people and services as A3, so every screen looks the
 // same after the move to a database.
 //
-// Two things changed from the A3 seed, both because the database now enforces
+// Three things changed from the A3 seed, all because the database now enforces
 // rules our arrays never did:
 //
 //   1. Passwords are bcrypt hashes. The plain text below exists only so we can
@@ -11,6 +11,7 @@
 //   2. Jordan and Amara each used to be in two queues at once, which breaks
 //      the A1 rule of one queue per person. The database rejects that now, so
 //      two extra students were added to keep the waiting counts the same.
+//   3. Times are offsets from now, not clock times. See minutesAgo() below.
 
 import bcrypt from 'bcrypt';
 
@@ -51,20 +52,24 @@ const SERVICES = [
 
 // position is a real column now, so the order is written down rather than
 // implied by where a row sits in an array.
+//
+// joined is MINUTES BEFORE NOW. A larger number means they have been waiting
+// longer, which is why q1 is at the front of its queue.
 const ENTRIES = [
-  { id: 'q1', user: 'u3', service: 's1', position: 1, joined: '09:05' },
-  { id: 'q2', user: 'u2', service: 's1', position: 2, joined: '09:12' },
-  { id: 'q3', user: 'u4', service: 's1', position: 3, joined: '09:18' },
-  { id: 'q4', user: 'u6', service: 's1', position: 4, joined: '09:24' },
-  { id: 'q5', user: 'u5', service: 's2', position: 1, joined: '09:02' },
-  { id: 'q6', user: 'u7', service: 's2', position: 2, joined: '09:20' },
-  { id: 'q7', user: 'u8', service: 's3', position: 1, joined: '09:25' },
+  { id: 'q1', user: 'u3', service: 's1', position: 1, joined: 38 },
+  { id: 'q2', user: 'u2', service: 's1', position: 2, joined: 31 },
+  { id: 'q3', user: 'u4', service: 's1', position: 3, joined: 25 },
+  { id: 'q4', user: 'u6', service: 's1', position: 4, joined: 19 },
+  { id: 'q5', user: 'u5', service: 's2', position: 1, joined: 41 },
+  { id: 'q6', user: 'u7', service: 's2', position: 2, joined: 23 },
+  { id: 'q7', user: 'u8', service: 's3', position: 1, joined: 18 },
 ];
 
+// at is MINUTES BEFORE NOW, newest first.
 const NOTIFICATIONS = [
-  { id: 'n1', user: 'u2', message: 'You moved up to 2nd in Academic Advising.',         at: '09:31', status: 'sent'   },
-  { id: 'n2', user: 'u2', message: 'Financial Aid is running about 10 minutes behind.', at: '09:14', status: 'sent'   },
-  { id: 'n3', user: 'u2', message: 'Your ID Card Services visit was completed.',        at: '08:40', status: 'viewed' },
+  { id: 'n1', user: 'u2', message: 'You moved up to 2nd in Academic Advising.',         at: 12, status: 'sent'   },
+  { id: 'n2', user: 'u2', message: 'Financial Aid is running about 10 minutes behind.', at: 29, status: 'sent'   },
+  { id: 'n3', user: 'u2', message: 'Your ID Card Services visit was completed.',        at: 63, status: 'viewed' },
 ];
 
 const HISTORY = [
@@ -74,15 +79,26 @@ const HISTORY = [
   { id: 'h4', user: 'u2', service: 's4', date: '2026-08-11', outcome: 'no-show', waited: 0  },
 ];
 
-/** Turns '09:05' into a full timestamp for today. */
-const todayAt = (hhmm) => {
-  const now = new Date();
-  const date = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0'),
-  ].join('-');
-  return `${date} ${hhmm}:00`;
+/**
+ * Turns 38 into a full timestamp for 38 minutes ago.
+ *
+ * This used to take a clock time like '09:05' and stamp it onto today's date,
+ * which breaks in two directions. Run the system before that hour and the
+ * seeded rows are in the FUTURE, so anything ordered newest-first puts them
+ * above rows created now — that is what made the notification test pass in the
+ * evening and fail in the morning. Run it long after and serving a seeded
+ * person records a wait of many hours, because queue.js measures the elapsed
+ * time from a morning that has long since passed.
+ *
+ * Offsets from now have neither problem. The seed always describes a queue
+ * that has been running for the last hour or so, whatever time it is.
+ */
+const minutesAgo = (minutes) => {
+  const t = new Date(Date.now() - minutes * 60_000);
+  const pad = (n) => String(n).padStart(2, '0');
+
+  return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`
+       + ` ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
 };
 
 const serviceName = (id) => SERVICES.find((s) => s.id === id)?.name ?? 'Unknown service';
@@ -134,11 +150,11 @@ export function seed(db) {
     }
 
     for (const e of ENTRIES) {
-      insertEntry.run(e.id, `qu-${e.service}`, e.user, e.position, todayAt(e.joined));
+      insertEntry.run(e.id, `qu-${e.service}`, e.user, e.position, minutesAgo(e.joined));
     }
 
     for (const n of NOTIFICATIONS) {
-      insertNotification.run(n.id, n.user, n.message, todayAt(n.at), n.status);
+      insertNotification.run(n.id, n.user, n.message, minutesAgo(n.at), n.status);
     }
 
     for (const h of HISTORY) {

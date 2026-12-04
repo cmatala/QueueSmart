@@ -41,7 +41,7 @@ describe('getQueue', ()=>{
     const [first] = getQueue('s1').data;
 
     expect(first).toMatchObject({
-      id: 'q1', userId: 'u3', serviceId: 's1', joinedAt: '09:05',
+      id: 'q1', userId: 'u3', serviceId: 's1', joinedAt: expect.stringMatching(/^\d{2}:\d{2}$/),
       position: 1, status: STATUS.WAITING, userName: 'Jordan Reyes', wait: 0,
     });
     expect(first.queueId).toBeUndefined();

@@ -174,8 +174,26 @@ export const REPORTS = {
   usage:    usageReport,
 };
 
+/**
+ * Runs a report by name.
+ *
+ * The permission check comes BEFORE resolving the kind, which is the fix for
+ * a point Celeste raised. If the kind were resolved first, an unauthorised
+ * user could discover which report names are real by probing: a valid name
+ * would return 403 and an invalid one 404, and the difference between those
+ * two answers is itself information. Checking the role first means a
+ * non-administrator gets the same 403 whatever they ask for.
+ *
+ * An administrator asking for a name that does not exist still gets 404,
+ * because at that point the distinction is useful rather than leaky.
+ */
 export function runReport(kind, filters, actorId) {
+  if (!requireAdmin(actorId)) {
+    return fail('Only an administrator can view reports.', 403);
+  }
+
   const fn = REPORTS[kind];
   if (!fn) return fail('Unknown report type.', 404);
+
   return fn(filters, actorId);
 }
