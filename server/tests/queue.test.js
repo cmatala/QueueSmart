@@ -256,9 +256,9 @@ describe('moveEntry', ()=>{
   });
 
   test('a reorder, a serve and a leave together still leave 1, 2', ()=>{
-    moveEntry('q4', 'up');      
-    serveNext('s1');           
-    leaveQueue('q4');          
+    moveEntry('q4', 'up');     
+    serveNext('s1');            
+    leaveQueue('q4');           
 
     expect(names(getQueue('s1'))).toEqual(['Alex Rivera', 'Amara Osei']);
     expect(positions('s1')).toEqual([1, 2]);
@@ -274,7 +274,7 @@ describe('moveEntry', ()=>{
 
     expect(result.ok).toBe(false);
     expect(findEntry('q1').position).toBe(1);
-    expect(findEntry('q2').position).toBe(2);     
+    expect(findEntry('q2').position).toBe(2);    
     expect(positions('s1')).toEqual([1, 2, 3, 4]);
   });
 
@@ -322,6 +322,14 @@ describe('moveEntry', ()=>{
     moveEntry('q3', 'down');
 
     expect(names(getQueue('s1'))).toEqual(['Jordan Reyes', 'Alex Rivera', 'Amara Osei', 'Priya Nair']);
+  });
+
+  test('move up then serve still leaves positions 1, 2, 3', ()=>{
+    moveEntry('q4', 'up');     
+    serveNext('s1');            
+
+    expect(names(getQueue('s1'))).toEqual(['Alex Rivera', 'Priya Nair', 'Amara Osei']);
+    expect(positions('s1')).toEqual([1, 2, 3]);
   });
 });
 
