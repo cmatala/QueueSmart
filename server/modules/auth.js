@@ -75,3 +75,8 @@ export function loginUser({ email, password } = {}) {
 export function requireAdmin(userId) {
   return findUser(userId)?.role === 'admin';
 }
+
+// guard function that checks if user is admin before creating pdf
+export function adminGuard(userId) {
+  return requireAdmin(userId) ? ok(null) : fail('Admin access required.', 403);
+}
