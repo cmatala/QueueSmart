@@ -1,5 +1,3 @@
-// OWNER: Valeriia
-
 import { describe, test, expect, beforeEach } from 'vitest';
 import { db, resetStore } from '../data/store.js';
 import { observedWait, waitBasis, MIN_VISITS, RECENT_VISITS } from '../modules/smartWait.js';
@@ -39,7 +37,7 @@ describe('observedWait', ()=>{
   });
 
   test('rounds to whole minutes', ()=>{
-    addVisits('s4', 'served', [10, 10, 11, 12, 12, 12]);   // middle two: 11 and 12
+    addVisits('s4', 'served', [10, 10, 11, 12, 12, 12]);
 
     expect(observedWait('s4').average).toBe(12);
   });
@@ -58,6 +56,12 @@ describe('observedWait', ()=>{
     expect(observedWait('s4')).toMatchObject({ average: 30, visits: 5 });
   });
 
+  test('ignores visits recorded as zero minutes', ()=>{
+    addVisits('s4', 'served', [30, 30, 30, 30, 30, 0, 0]);
+
+    expect(observedWait('s4')).toMatchObject({ average: 30, visits: 5 });
+  });
+
   test(`is not confident below ${MIN_VISITS} completed visits`, ()=>{
     addVisits('s4', 'served', [30, 30, 30, 30]);
 
@@ -71,8 +75,8 @@ describe('observedWait', ()=>{
   });
 
   test(`only the most recent ${RECENT_VISITS} visits count`, ()=>{
-    addVisits('s4', 'served', Array(RECENT_VISITS).fill(100), '2026-01-01');   // old and slow
-    addVisits('s4', 'served', Array(RECENT_VISITS).fill(20), '2026-11-01');    // recent
+    addVisits('s4', 'served', Array(RECENT_VISITS).fill(100), '2026-01-01');
+    addVisits('s4', 'served', Array(RECENT_VISITS).fill(20), '2026-11-01');
 
     expect(observedWait('s4')).toMatchObject({ average: 20, visits: RECENT_VISITS });
   });
@@ -102,7 +106,7 @@ describe('waitBasis', ()=>{
 
 describe('estimateWait with history', ()=>{
   test('uses the observed value once there is enough history', ()=>{
-    addVisits('s1', 'served', [35, 35, 35, 35, 35]);   // scheduled at 20
+    addVisits('s1', 'served', [35, 35, 35, 35, 35]);
 
     expect(estimateWait(2, 's1')).toBe(70);
   });
@@ -120,7 +124,7 @@ describe('estimateWait with history', ()=>{
     expect(estimateWait(2, 's1')).toBe(40);
   });
 
-  test('falls back when the observed value is zero', ()=>{
+  test('falls back when every served visit was recorded as zero', ()=>{
     addVisits('s1', 'served', [0, 0, 0, 0, 0]);
 
     expect(estimateWait(2, 's1')).toBe(40);

@@ -2,12 +2,11 @@
 import { db } from '../data/store.js';
 
 export const MIN_VISITS = 5;
-
 export const RECENT_VISITS = 50;
 
 const recentServed = db.prepare(`
   SELECT waited_minutes AS minutes FROM History
-  WHERE service_id = ? AND outcome = 'served'
+  WHERE service_id = ? AND outcome = 'served' AND waited_minutes > 0
   ORDER BY visit_date DESC, rowid DESC
   LIMIT ${RECENT_VISITS}`);
 
